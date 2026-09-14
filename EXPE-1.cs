@@ -1,47 +1,60 @@
-﻿// CreateResult { ViewModel; ModelChanged }
-protected static async Task<CreateResult<TDocumentViewModel>> CreateWithDataAnalysis<
-        TDocumentModel, TDocumentViewModel, TAnalyzer, TResolver, TAnalyzeResult>(
-        TDocumentModel possibleModel,
-        Func<TDocumentModel, TDocumentViewModel> viewModelFactory,
-        Func<TAnalyzer> analyzerFactory,
-        Func<TAnalyzeResult, TResolver> resolverFactory,
-        Action<TDocumentModel>? postHook = null,
-        Func<string,string> onDataHasSevereConflictsMessage = null,
-        Func<string,string> onDataHasCriticalConflictsMessage = null)
-        where TDocumentModel : class, new()
-        where TAnalyzer : IAnalyzer<TDocumentModel, TAnalyzeResult>
-        where TResolver : DataAnalysisResolverBase<TDocumentModel, TAnalyzeResult>
-        where TAnalyzeResult : AnalyzeResultBase
+﻿// Rnm projekty grid na ListView? GridView?
+
+// BindableInput.cs
+
+@typeparam TSource
+@typeparam TBindingValue
+
+// Validated bude zobrazovat error a warning podle Validity (jako dnes dělá property grid). Bude obalovat i BindableSelection
+<Validated>
+  <input ... /> // proos inputu budu exportovane BindableInputem
+</Validated>
+
+@code {
+    [Parameter]
+    [EditorRequired]
+    public TSource Source { get; set; }
+    
+    [Parameter]
+    [EditorRequired]
+    public Expression<TSource, TBindingValue> Binding { get; set; }
+    
+    [Parameter]
+    public Action<TBindingValue>? OnInput { get; set; }
+   
+    [Parameter]
+    public IValidator<TSource>? Validator { get; set; }
+    
+    private Validity Validity { get; set; } = Validity.Valid;
+    
+    private void ExecuteOnInput(TBindingValue value)
     {
-        onDataHasCriticalConflictsMessage ??= logText => TextUtils.SafeFormat(Properties.Errors.LoadedDataHasCriticalConflicts, logText); // TODO: Change resources text 
-        onDataHasSevereConflictsMessage ??= logText => TextUtils.SafeFormat(Properties.Errors.LoadedDataHasSevereConflicts, logText);
-        
-        var analyzeResult = await AnalyzeAsync<TDocumentModel, TAnalyzer, TAnalyzeResult>(
-            possibleModel, analyzerFactory);
-        var logText = string.Join(Environment.NewLine, analyzeResult.ToLogLines()); 
-        
-        if (analyzeResult.HasCriticalConflicts)
+        // TODO : Check value changed?
+        // TODO : vykoná se jenom jednou za konstrukci komponenty
+        if (((MemberExpression)Binding.Body).Member is not PropertyInfo propertyInfo)
         {
-           var message = onCriticalConflictsMessage(logText); 
-           MessageBoxService.ShowError(
-               message, Resources.DataAnalysis_Dialog_Title);
-            return new DataAnalysisCreateResult<TDocumentViewModel>(Maybe.None, false);
+            throw new InvalidOperationException("Unable to get property info from setter expression.");
         }
-        
-        if (analyzeResult.HasSevereConflicts)
+        var sourceType = typeof(sourceType)
+        if (propertyInfo.DeclaringType != targetType)
         {
-            var message = onSevereConflictsMessage(logText);
-            if (!MessageBoxService.ShowQuestion(
-                    message, Resources.DataAnalysis_Dialog_Title))
-            {
-                return new DataAnalysisCreateResult<TDocumentViewModel>(Maybe.None, false);
-            }
+            throw new InvalidOperationException($"Property '{propertyInfo.DeclaringType}' " +
+                                                $"doesn't match the target type '{targetType}' object");
         }
 
-        var dataAnalysisResultResolver = resolverFactory(analyzeResult);
-        var resolvedModel = await dataAnalysisResultResolver.ResolveAsync(possibleModel)
-                            ?? new TDocumentModel();
-        return new DataAnalysisCreateResult<TDocumentViewModel>(
-            Create(resolvedModel, viewModelFactory, postHook),
-            analyzeResult.HasConflicts); // If had conflicts then the model was changed at this point
+        var propertyName = propertyInfo.Name;
+        if (targetType.GetProperty(propertyName) is null)
+        {
+            throw new InvalidOperationException($"Unable to get property '{propertyName}' from type '{targetType}'.");
+        }
+        
+        propertyInfo.SetValue(Source, value);
+        
+        if (Validator is not null)
+        {
+            this.Validity = Validator?.Validate(Binding, value);
+        }
+        
+        this.OnInput?.Invoke(value);
     }
+}
