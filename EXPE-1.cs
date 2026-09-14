@@ -58,3 +58,27 @@
         this.OnInput?.Invoke(value);
     }
 }
+
+// ...
+
+Validator<TValidated> : IValidator<TValidated>
+{
+    public ConcurrentDictionary<string, Func<object, Validity>> propertyValidators = []; 
+    
+    Validity Validate(Expression<TValidated, TValue> ..., TValue value)
+    {
+        // ... POUŽÍT propertyValidators a zvalidovat hodnotu 
+    }
+    
+    public static Validator Create()
+        => new<TValidated>();
+        
+    public Validator With(Expression<TValidated, TValue> propertyExpression, Func<TValue, Validity> validator)
+    {
+        // TODO: Získá z property name z expression 
+        var propertyName = ...;
+        
+        propertyValidators.AddOrUpdate(
+            propertyName, ...);
+    }
+}
