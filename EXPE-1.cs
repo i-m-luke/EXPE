@@ -1,84 +1,87 @@
 ﻿// Rnm projekty grid na ListView? GridView?
 
-// BindableInput.cs
+INotifyValidityInfo: Rozšířit o IsValidityChanged
 
-@typeparam TSource
-@typeparam TBindingValue
+namespace TestRunner.WebApp.Shared.ViewModel;
 
-// Validated bude zobrazovat error a warning podle Validity (jako dnes dělá property grid). Bude obalovat i BindableSelection
-<Validated>
-  <input ... /> // proos inputu budu exportovane BindableInputem
-</Validated>
+using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
+using TestRunner.WebApp.Shared.Validation;
 
-@code {
-    [Parameter]
-    [EditorRequired]
-    public TSource Source { get; set; }
+public class ObservableObject
+    : CommunityToolkit.Mvvm.ComponentModel.ObservableObject,
+      INotifyValidityInfo
+{
+    private readonly ConcurrentDictionary<string, Validity> propertyValidities = new();
     
-    [Parameter]
-    [EditorRequired]
-    public Expression<TSource, TBindingValue> Binding { get; set; }
-    
-    [Parameter]
-    public Action<TBindingValue>? OnInput { get; set; }
-   
-    [Parameter]
-    public IValidator<TSource>? Validator { get; set; }
-    
-    private Validity Validity { get; set; } = Validity.Valid;
-    
-    private void ExecuteOnInput(TBindingValue value)
+    public event Action<bool>? IsValidChanged;
+
+    /// <inheritdoc/>
+    public bool IsValid
+        => this.propertyValidities.All(x => x.Value.IsValid);
+
+    /// <inheritdoc/>
+    public Validity? GetValidity(string propertyName)
+        => this.propertyValidities.TryGetValue(propertyName, out var validity)
+            ? validity
+            : null;
+
+    /// <summary>
+    /// Validates the specified property using the provided validator function.
+    /// </summary>
+    /// <typeparam name="TValue">The type of the property being validated.</typeparam>
+    /// <param name="value">The value of the property being validated.</param>
+    /// <param name="validator">The function used to validate the property.</param>
+    /// <param name="propertyName">The name of the property to validate.</param>
+    /// <returns>The validity result of the property.</returns>
+    protected Validity ValidateProperty<TValue>(
+        TValue value,
+        Func<TValue, Validity> validator,
+        [CallerMemberName] string propertyName = "")
     {
-        // TODO : Check value changed?
-        // TODO : vykoná se jenom jednou za konstrukci komponenty
-        if (((MemberExpression)Binding.Body).Member is not PropertyInfo propertyInfo)
+        var validity = validator(value);
+
+        if (this.propertyValidities.TryGetValue(propertyName, out var looked) && looked == validity)
         {
-            throw new InvalidOperationException("Unable to get property info from setter expression.");
+            return validity;
         }
-        var sourceType = typeof(sourceType)
-        if (propertyInfo.DeclaringType != targetType)
+        
+        var oldIsValid = this.IsValid; 
+        this.propertyValidities[propertyName] = validity;
+        var newIsValis = this.IsValid;
+        
+        if (oldIsValid != newIsValid)
         {
-            throw new InvalidOperationException($"Property '{propertyInfo.DeclaringType}' " +
-                                                $"doesn't match the target type '{targetType}' object");
+            this.IsValidityChanged?.Invoke(newIsValid);
         }
 
-        var propertyName = propertyInfo.Name;
-        if (targetType.GetProperty(propertyName) is null)
-        {
-            throw new InvalidOperationException($"Unable to get property '{propertyName}' from type '{targetType}'.");
-        }
-        
-        propertyInfo.SetValue(Source, value);
-        
-        if (Validator is not null)
-        {
-            this.Validity = Validator?.Validate(Binding, value);
-        }
-        
-        this.OnInput?.Invoke(value);
+        // What is wrong with one value is often another value's doing, so a control showing any of
+        // them is told that there is something new to read rather than only the one just looked at.
+        this.OnPropertyChanged(nameof(this.IsValid));
+
+        return validity;
     }
+} 
+
+...
+<Button Command=... />
+
+// Command param: Bude union type { ICommand | ICommand<TValue> | Action | Action<TValue>  }
+
+ICommand 
+{
+    void Execute();
+    bool CanExecute();
+    event CanExecuteChanged;
 }
 
-// ...
+...
 
-Validator<TValidated> : IValidator<TValidated>
+ViewModel(IComponentAccessor accessor)
 {
-    public ConcurrentDictionary<string, Func<object, Validity>> propertyValidators = []; 
-    
-    Validity Validate(Expression<TValidated, TValue> ..., TValue value)
+    public string Text
     {
-        // ... POUŽÍT propertyValidators a zvalidovat hodnotu 
-    }
-    
-    public static Validator Create()
-        => new<TValidated>();
-        
-    public Validator With(Expression<TValidated, TValue> propertyExpression, Func<TValue, Validity> validator)
-    {
-        // TODO: Získá z property name z expression 
-        var propertyName = ...;
-        
-        propertyValidators.AddOrUpdate(
-            propertyName, ...);
+        set => accessor.Text = value;
+        get => accessor.Text;
     }
 }
