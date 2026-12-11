@@ -1,0 +1,40 @@
+{
+  "move": 
+  [
+    {
+      "origin": "document.newField",
+      "target": "document.newField",
+    }
+  ],
+  "delete": 
+  [
+    "document.deletedA",
+    "document.deletedB",
+  ],
+  "create": 
+  [
+    "document.createdA",
+    "document.createdB",
+  ],
+}
+
+// Usage
+migrators = [ new MigratorV5(), MigratorV8()]
+// Před načtení souboru by se nahlédnulo a hledala by se Migrace pro aktuální verzi v source code (pokud by v aktuálních datech byla nižší)
+
+class abstract Migrator(string version)
+{
+  
+  abstract Create[]? GetCreations(); // Použít radši property
+  
+  // ...
+}
+
+// Migrations (folder)
+MigratorV5.ts // Migrace na V5 z nižší verze než V5
+
+•
+Záloha před přepsáním: před uložením migrovaného souboru se vytvoří kopie, např.config.json.bak.Kdyby migrace měla chybu, uživatel o data nepřijde.•Testy s fixture soubory: ke každé staré verzi se uchová ukázkový soubor a test ověří, že projde migracemi až na aktuální verzi.
+
+• Záloha před přepsáním: před uložením migrovaného souboru se vytvoří kopie, např. config.json.bak. Kdyby migrace měla chybu, uživatel o data nepřijde.
+• Testy s fixture soubory: ke každé staré verzi se uchová ukázkový soubor a test ověří, že projde migracemi až na aktuální verzi.

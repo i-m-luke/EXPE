@@ -1,8 +1,8 @@
-﻿ViewModel(IComponentAccessor accessor)
-{
-    public string Text
-    {
-        set => accessor.Text = value;
-        get => accessor.Text;
-    }
-}
+﻿if '1 > 2'
+    then >> ABC >> if 'A == B'
+        then >> run:TaskA
+        else >> run:TaskB
+    else >> ...
+    
+TaskA: ...
+TaskB
