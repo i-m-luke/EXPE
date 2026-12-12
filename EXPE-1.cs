@@ -24,3 +24,5 @@ NotificationHub(
 // Každou notifikaci z notifieru přepošle subsriberovi
 // Použít disposable?
 }
+
+// INotificationSubscriberRegistry: Jeho API bude kopírovat API INotifierRegistry 
