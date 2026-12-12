@@ -1,8 +1,26 @@
-﻿if '1 > 2'
-    then >> ABC >> if 'A == B'
-        then >> run:TaskA
-        else >> run:TaskB
-    else >> ...
+﻿INotifier { 
+    // ...
+    subsribe(handler: (Notification) => void); // Hub se přihlásí k odběru a zprávy zpracovává
+}
+
+// Skrze DI služby získaji notifierRegistry 
+// Bude iterator?
+INotifierRegistry
+{
+    register(notifier: INotifier);
     
-TaskA: ...
-TaskB
+    unregister(notifier: INotifier);
+    
+    subsribe(handler: (INotifier) => void); // Hub může odebírat později přidané notifiery
+    
+    unsubscribe(?);
+}
+
+NotificationHub(
+    INotifierRegistry notifierRegistry,
+    INotificationSubscriberRegistry subscriberRegistry) {
+// Získá službu registru a přihlásí se k odběru 
+// Poté z registru získá již registrované notifiery a přihlásí odběr i k nim: Kontroluje však (podle reference), jestli již odběr nemá (kvůli duplicitě)
+// Každou notifikaci z notifieru přepošle subsriberovi
+// Použít disposable?
+}
