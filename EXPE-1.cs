@@ -26,3 +26,6 @@ NotificationHub(
 }
 
 // INotificationSubscriberRegistry: Jeho API bude kopírovat API INotifierRegistry 
+// Nepojmenovant INotificationReciever a INotificationSender?
+// Neni to trochu overkill? Možná by nemuselo být INotifierRegistry, ale služba pro Posílání zpráv ... Ta služba by pak řešila vše (jak zprávu zpracovat, kam ji poslat ..m)
+// ReceiverRegistry asi ale opodstatnění má ...
